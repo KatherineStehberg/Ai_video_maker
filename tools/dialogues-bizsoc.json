@@ -1,0 +1,123 @@
+{
+  "course": "English A1-A2 Business & Socializing (MasterStudy 56399)",
+  "source": "Texto copiado de las lecciones 56405, 56406, 56408 y 56410 en wp-admin, 28/11/2026",
+  "speakers": {
+    "Sarah": { "gender": "female", "pitch": 1.00 },
+    "Carlos": { "gender": "male", "pitch": 1.00 },
+    "David": { "gender": "male", "pitch": 0.94 },
+    "Maya": { "gender": "female", "pitch": 1.06 },
+    "Juan": { "gender": "male", "pitch": 1.05 },
+    "Lucia": { "gender": "female", "pitch": 0.95 },
+    "Tom": { "gender": "male", "pitch": 0.97 },
+    "Paula": { "gender": "female", "pitch": 0.93 },
+    "Diego": { "gender": "male", "pitch": 1.03 },
+    "Ana": { "gender": "female", "pitch": 1.08 },
+    "Presenter": { "gender": "female", "pitch": 0.98 },
+    "Receptionist": { "gender": "female", "pitch": 1.04 },
+    "Carmen": { "gender": "female", "pitch": 0.96 },
+    "MrGarcia": { "gender": "male", "pitch": 0.92 }
+  },
+  "dialogues": [
+    {
+      "id": "LC_BS_U1_D1",
+      "title": "Unit 1 - Meeting at a networking event",
+      "lines": [
+        ["Sarah", "Good evening! I'm Sarah. I work in marketing at TechCorp."],
+        ["Carlos", "Nice to meet you, Sarah! I'm Carlos. I'm in sales here in Santiago."],
+        ["Sarah", "How long have you worked in sales?"],
+        ["Carlos", "For about five years now. And what's your experience in marketing?"],
+        ["Sarah", "I've been in marketing for three years."],
+        ["Carlos", "What do you like most about your work?"],
+        ["Sarah", "I like working with people and creating campaigns. What about you?"],
+        ["Carlos", "I enjoy meeting new clients and building relationships. Are you enjoying the event?"],
+        ["Sarah", "Yes, it's great! The people here are really friendly."]
+      ]
+    },
+    {
+      "id": "LC_BS_U1_D2",
+      "title": "Unit 1 - First day at the office",
+      "lines": [
+        ["David", "Welcome! I'm David. Great to have you on the team."],
+        ["Maya", "Thanks, David. I'm Maya. This is my first day!"],
+        ["David", "Congratulations! Where are you from originally?"],
+        ["Maya", "I'm from Peru, but I've lived in Santiago for two years."],
+        ["David", "How do you like Santiago so far?"],
+        ["Maya", "It's fantastic! The city is beautiful, and the people are very kind."],
+        ["David", "Let me show you around the office later. We can grab coffee!"],
+        ["Maya", "That sounds wonderful. Thank you, David!"]
+      ]
+    },
+    {
+      "id": "LC_BS_U2_D1",
+      "title": "Unit 2 - Coffee break",
+      "lines": [
+        ["Sarah", "Good morning, Juan! How was your weekend?"],
+        ["Juan", "It was fantastic! I went hiking in the Andes with my family."],
+        ["Sarah", "That sounds amazing! How was the weather?"],
+        ["Juan", "Perfect! It was sunny and warm. Do you like hiking?"],
+        ["Sarah", "I do! I usually go to Los Dominicos on weekends."],
+        ["Juan", "Maybe we could go together sometime!"],
+        ["Sarah", "I'd love that! Do you have any plans for this weekend?"],
+        ["Juan", "I'm planning to rest a bit. Work has been busy this week."],
+        ["Sarah", "I understand completely. See you later!"],
+        ["Juan", "See you! Have a great day!"]
+      ]
+    },
+    {
+      "id": "LC_BS_U2_D2",
+      "title": "Unit 2 - Finding common interests",
+      "lines": [
+        ["Lucia", "Hi there! I noticed you're from the tech industry. What's your focus?"],
+        ["Tom", "I work in software development. What about you?"],
+        ["Lucia", "I'm in digital marketing. Have you ever thought about digital transformation?"],
+        ["Tom", "Actually, yes! We're working on a project about that."],
+        ["Lucia", "I'd love to hear more about it."],
+        ["Tom", "Would you like to exchange contacts? Maybe we could discuss it over coffee."],
+        ["Lucia", "Absolutely! Here's my card."],
+        ["Tom", "Thank you! I'll send you an email this week."]
+      ]
+    },
+    {
+      "id": "LC_BS_U3_D1",
+      "title": "Unit 3 - Discussing a project",
+      "lines": [
+        ["Paula", "Good morning, everyone. Today we want to discuss the new project timeline. What are your thoughts on the schedule?"],
+        ["Diego", "I think the timeline is tight, but possible. We need more resources in the marketing team."],
+        ["Paula", "Can you explain what resources you need?"],
+        ["Diego", "We need two more designers and a project coordinator."],
+        ["Ana", "I agree with that. We also need better communication between departments."],
+        ["Paula", "What do you think, Sarah?"],
+        ["Sarah", "In my opinion, we should have weekly meetings to keep everyone updated."],
+        ["Paula", "Excellent idea! So, we agree on weekly meetings and additional resources?"],
+        ["ALL:Diego,Ana,Sarah,Paula", "Yes, we agree!"],
+        ["Paula", "Thank you all for your input."]
+      ]
+    },
+    {
+      "id": "LC_BS_U3_D2",
+      "title": "Unit 3 - Presentation model",
+      "lines": [
+        ["Presenter", "Good morning, everyone. Today I want to present the Q1 sales results."],
+        ["Presenter", "First, I'll show you the total sales numbers. We increased sales by 15% compared to last quarter."],
+        ["Presenter", "Second, I want to discuss the top-performing products. Technology products were our best sellers."],
+        ["Presenter", "Finally, I have some recommendations for Q2. I think we should focus on customer service and expand our product range."],
+        ["Presenter", "In conclusion, our first quarter was successful, but we can still improve. Thank you for your attention. Do you have any questions?"]
+      ]
+    },
+    {
+      "id": "LC_BS_U4_D1",
+      "title": "Unit 4 - Confirming a meeting (phone call)",
+      "lines": [
+        ["Receptionist", "Good morning, TechCorp. How can I help you?"],
+        ["Carmen", "I'd like to speak with Mr. García, please."],
+        ["Receptionist", "May I ask who's calling?"],
+        ["Carmen", "This is Carmen from the Marketing Department."],
+        ["Receptionist", "One moment, please. I'll transfer you to his line."],
+        ["MrGarcia", "Hello, Carmen! How are you?"],
+        ["Carmen", "I'm calling to confirm the meeting time for tomorrow."],
+        ["MrGarcia", "The meeting is at 2 PM in Conference Room B."],
+        ["Carmen", "Perfect. Thank you! I'll see you tomorrow."]
+      ]
+    }
+  ]
+}
