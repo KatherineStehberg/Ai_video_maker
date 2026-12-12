@@ -54,9 +54,9 @@ export function gananciaVoz(proyecto) {
 export function avisoAudio(proyecto, derivado) {
   const a = derivado?.audio;
   if (!a) return null;
-  const conVoz = a.narracion?.escenasConVoz || 0;
+  const conVoz = Boolean(proyecto?.voice?.recording || a.narracion?.escenasConVoz);
   const musica = Boolean(proyecto?.music?.path && proyecto?.music?.enabled !== false);
-  if (!conVoz && !musica) return { tono: 'aviso', texto: 'Sin audio' , detalle: 'Este proyecto no tiene narración generada ni música.' };
+  if (!conVoz && !musica) return { tono: 'aviso', texto: 'Sin audio' , detalle: 'Este proyecto no tiene narración ni música.' };
   if (conVoz && proyecto?.voice?.enabled === false) return { tono: 'aviso', texto: 'Voz silenciada', detalle: 'La narración está silenciada: el video se exportará sin voz.' };
   if (conVoz && gananciaVoz(proyecto) <= 0) return { tono: 'aviso', texto: 'Voz al 0 %', detalle: 'El volumen de la narración está al 0 %: se exportará en silencio.' };
   if (a.aviso) return { tono: 'aviso', texto: 'Voz incompleta', detalle: a.aviso };

@@ -175,7 +175,7 @@ export function panelEscenas({ s, acc }) {
   const acciones = el('div', 'fila');
   acciones.append(
     boton('Regenerar recurso', 'btn-mini', () => acc.regenerar(e.index, { visual: true, voz: false }), { deshabilitado: s.trabajando }),
-    boton('Regenerar voz', 'btn-mini', () => acc.regenerar(e.index, { visual: false, voz: true }), { deshabilitado: s.trabajando }),
+    boton('Regenerar voz', 'btn-mini', () => acc.regenerar(e.index, { visual: false, voz: true }), { deshabilitado: s.trabajando || Boolean(proyectoVisible(s)?.voice?.recording) }),
   );
   caja.append(acciones);
 
@@ -701,6 +701,39 @@ export function panelAudio({ s, acc }) {
 function bloqueNarracion({ s, acc, p }) {
   const voz = el('div', 'bloque');
   voz.append(el('h3', null, 'Narración'));
+  const recorded = p.voice?.recording;
+  const file = document.createElement('input');
+  file.type = 'file';
+  file.accept = '.m4a,.mp3,.wav,.aac,.ogg,.flac,.webm';
+  file.disabled = s.trabajando || s.guardando;
+  file.addEventListener('change', () => { if (file.files[0]) acc.importarNarracion(file.files[0]); });
+  voz.append(campo(recorded ? 'Reemplazar grabación' : 'Importar mi voz', file,
+    'La grabación empieza con el video y se exporta con los tiempos de escena guardados.'));
+  if (recorded) {
+    voz.append(el('p', 'mini', `${recorded.name} · ${recorded.duration.toFixed(1)} s`),
+      boton('Quitar grabación', 'btn-mini', () => acc.cambiar('voice.recording', null), { deshabilitado: s.trabajando }));
+  } else {
+    voz.append(bloqueVozGenerada({ s, acc, p }));
+  }
+
+  const gan = entrada({ tipo: 'range', min: 0, max: 2, step: 0.05, valor: p.voice?.gain ?? 1 });
+  const ganTexto = el('span', 'mini', `${Math.round((p.voice?.gain ?? 1) * 100)} %`);
+  gan.addEventListener('input', () => { ganTexto.textContent = `${Math.round(gan.value * 100)} %`; });
+  gan.addEventListener('change', () => acc.cambiar('voice.gain', Number(gan.value)));
+  voz.append(campo('Volumen de la narración', gan, 'Se aplica al mezclar el audio: no hace falta regenerar la voz.'));
+  voz.append(ganTexto);
+
+  const mudo = entrada({ tipo: 'checkbox' });
+  mudo.checked = p.voice?.enabled === false;
+  mudo.addEventListener('change', () => acc.cambiar('voice.enabled', !mudo.checked));
+  const lblMudo = el('label', 'casilla');
+  lblMudo.append(mudo, document.createTextNode('Silenciar la narración en el video'));
+  voz.append(lblMudo);
+  return voz;
+}
+
+function bloqueVozGenerada({ s, acc, p }) {
+  const voz = document.createDocumentFragment();
   const conVoz = s.derivado?.pistas?.narracion || 0;
   voz.append(el('p', 'mini', conVoz
     ? `${conVoz} escenas con voz generada · ${p.voice?.name || 'voz local'}`
@@ -757,20 +790,6 @@ function bloqueNarracion({ s, acc, p }) {
   if (muestra?.url) { const audio = document.createElement('audio'); audio.src = muestra.url; audio.controls = true; audio.style.width = '100%'; voz.append(audio); }
   if (muestra?.motivo) voz.append(el('p', 'ayuda', muestra.motivo));
   if (!voces.length) voz.append(el('p', 'ayuda', 'No se pudo cargar ningún catálogo de voces. Revisa el proveedor elegido y su mensaje de configuración.'));
-
-  const gan = entrada({ tipo: 'range', min: 0, max: 2, step: 0.05, valor: p.voice?.gain ?? 1 });
-  const ganTexto = el('span', 'mini', `${Math.round((p.voice?.gain ?? 1) * 100)} %`);
-  gan.addEventListener('input', () => { ganTexto.textContent = `${Math.round(gan.value * 100)} %`; });
-  gan.addEventListener('change', () => acc.cambiar('voice.gain', Number(gan.value)));
-  voz.append(campo('Volumen de la narración', gan, 'Se aplica al mezclar el audio: no hace falta regenerar la voz.'));
-  voz.append(ganTexto);
-
-  const mudo = entrada({ tipo: 'checkbox' });
-  mudo.checked = p.voice?.enabled === false;
-  mudo.addEventListener('change', () => acc.cambiar('voice.enabled', !mudo.checked));
-  const lblMudo = el('label', 'casilla');
-  lblMudo.append(mudo, document.createTextNode('Silenciar la narración en el video'));
-  voz.append(lblMudo);
   return voz;
 }
 

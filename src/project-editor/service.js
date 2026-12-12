@@ -45,6 +45,7 @@ import { LANGUAGES } from '../core/lang.js';
 import { getStorage } from './storage.js';
 import { wanConfig } from '../providers/video-generation/wan.js';
 import { peaks } from './waveform.js';
+import { guardarGrabacion } from './recording.js';
 import { creditoDeImagen, creditoDeMusica, creditoDeSfx, imagenesDisponibles } from './media-library.js';
 import { logger } from '../lib/logger.js';
 
@@ -162,6 +163,7 @@ export function derivar(p) {
   const dims = ASPECTS[p.aspectRatio] || ASPECTS['9:16'];
   const metrica = captionMetrics(dims.width, dims.height, p.captions?.style || {});
   const subsActivos = p.captions?.enabled !== false;
+  const grabacion = p.voice?.recording;
 
   // Una escena excluida NO ocupa tiempo: el render, los subtitulos y la pista
   // de voz la saltan, y la linea de tiempo tiene que decir lo mismo. Antes su
@@ -176,7 +178,7 @@ export function derivar(p) {
     const dur = Number(s.duration) || 0;
     if (!s.excluida) t += dur;
     const recurso = estadoRecurso(s);
-    const vozArchivo = s.narrationPath && fs.existsSync(abs(s.narrationPath)) ? s.narrationPath : null;
+    const vozArchivo = !grabacion && s.narrationPath && fs.existsSync(abs(s.narrationPath)) ? s.narrationPath : null;
     const cues = subsActivos ? buildCues({ ...p, scenes: [s] }, { width: dims.width, height: dims.height }) : [];
     return {
       index: i,
@@ -268,13 +270,13 @@ export function derivar(p) {
     linea: lineaDeTiempo(p, {
       // Basta con una escena con voz para saber que habra narracion; la pista
       // montada solo existe al exportar.
-      narracion: narracionTrack.length ? { path: narracionTrack[0].narracion.path } : null,
+      narracion: grabacion || (narracionTrack.length ? { path: narracionTrack[0].narracion.path } : null),
       existe: f => fs.existsSync(abs(f)),
     }),
     pistas: {
       textoDestacado: escenas.filter(e => e.tieneTextoDestacado).length,
       subtitulos: escenas.reduce((a, e) => a + e.cues, 0),
-      narracion: narracionTrack.length,
+      narracion: grabacion ? 1 : narracionTrack.length,
       visual: escenas.filter(e => !e.faltaRecurso).length,
       musica: musica ? 1 : 0,
     },
@@ -303,6 +305,8 @@ export function derivar(p) {
 export function resumenAudio(p, escenas, hayMusica) {
   const activas = escenas.filter(e => !e.excluida);
   const conVoz = activas.filter(e => e.narracion).length;
+  const grabacion = p.voice?.recording;
+  const hayVoz = Boolean(grabacion || conVoz);
   const vozActiva = p.voice?.enabled !== false;
   const ganancia = Number(p.voice?.gain ?? 1);
   const musica = hayMusica
@@ -311,17 +315,17 @@ export function resumenAudio(p, escenas, hayMusica) {
     : null;
 
   let aviso = null;
-  if (!conVoz && !musica) aviso = 'Este proyecto no tiene audio: ni narración generada ni música.';
-  else if (conVoz && !vozActiva) aviso = 'La narración está silenciada: el video se exportará sin voz.';
-  else if (conVoz && vozActiva && ganancia <= 0) aviso = 'El volumen de la narración está al 0 %: se exportará en silencio.';
+  if (!hayVoz && !musica) aviso = 'Este proyecto no tiene audio: ni narración ni música.';
+  else if (hayVoz && !vozActiva) aviso = 'La narración está silenciada: el video se exportará sin voz.';
+  else if (hayVoz && ganancia <= 0) aviso = 'El volumen de la narración está al 0 %: se exportará en silencio.';
   else if (conVoz < activas.length && conVoz > 0) aviso = `Hay ${activas.length - conVoz} escenas sin voz generada: en ellas no sonará nada.`;
 
   return {
-    narracion: { escenasConVoz: conVoz, escenas: activas.length, activa: vozActiva, ganancia },
+    narracion: { escenasConVoz: conVoz, escenas: activas.length, activa: vozActiva, ganancia, grabada: Boolean(grabacion) },
     musica,
     // En el MP4 habra pista de audio si suena algo: voz activa con archivo,
     // o musica activa. Es la misma regla que aplica el renderer.
-    exportaraAudio: Boolean((vozActiva && conVoz) || musica?.activa),
+    exportaraAudio: Boolean((vozActiva && hayVoz) || musica?.activa),
     aviso,
   };
 }
@@ -346,7 +350,8 @@ export function publico(p) {
     exportFormats: p.exportFormats,
     status: p.status,
     captions: p.captions,
-    voice: { settings: p.voice?.settings || {}, model: p.voice?.model || '', provider: p.voice?.provider, name: p.voice?.name, enabled: p.voice?.enabled !== false, gain: p.voice?.gain ?? 1, rate: p.voice?.rate ?? 0, en: p.voice?.en || '', es: p.voice?.es || '' },
+    voice: { settings: p.voice?.settings || {}, model: p.voice?.model || '', provider: p.voice?.provider, name: p.voice?.name, enabled: p.voice?.enabled !== false, gain: p.voice?.gain ?? 1, rate: p.voice?.rate ?? 0, en: p.voice?.en || '', es: p.voice?.es || '',
+      recording: p.voice?.recording ? { name: p.voice.recording.name, duration: p.voice.recording.duration, url: `/file?path=${encodeURIComponent(p.voice.recording.path)}` } : null },
     music: {
       enabled: Boolean(p.music?.enabled), path: p.music?.path || null,
       volume: p.music?.volume ?? 0.12, loop: p.music?.loop !== false, credit: p.music?.credit || null,
@@ -518,6 +523,7 @@ export async function guardar(id, patch = {}) {
         },
       } : {}),
       ...(patch.voice.enabled !== undefined ? { enabled: Boolean(patch.voice.enabled) } : {}),
+      ...(patch.voice.recording === null ? { recording: null } : {}),
       // Ganancia de MEZCLA, no de sintesis: se aplica al montar el audio, asi
       // que cambia el volumen sin tener que regenerar la voz.
       ...(patch.voice.gain !== undefined ? { gain: num(patch.voice.gain, 0, 2, 1) } : {}),
@@ -693,6 +699,24 @@ export async function guardar(id, patch = {}) {
 
 // ------------------------------------------------------------- TRABAJOS
 
+export async function importarNarracion(id, input, { name, revision }) {
+  const p = await cargarProyecto(id);
+  if (activos.has(id)) throw new Error('Hay una operación en curso sobre este proyecto.');
+  if (Number(revision) !== p.editor.revision) throw new Error('El proyecto cambió en otra pestaña. Recarga antes de importar.');
+  activos.set(id, true);
+  try {
+    const grabacion = await guardarGrabacion(id, input, name);
+    p.voice = { ...p.voice, enabled: true, recording: grabacion };
+    p.editor.revision++;
+    p.editor.savedAt = new Date().toISOString();
+    if (p.status === STATUS.COMPLETED) p.status = STATUS.DRAFT;
+    await getStorage().save(p);
+    return { proyecto: publico(p), derivado: derivar(p) };
+  } finally {
+    activos.delete(id);
+  }
+}
+
 async function enSegundoPlano(p, accion, tarea) {
   const ed = bloqueEditor(p);
   ed.job = { id: randomUUID(), accion, status: 'running', progress: 0, message: 'Empezando', startedAt: new Date().toISOString() };
@@ -735,6 +759,7 @@ async function enSegundoPlano(p, accion, tarea) {
 export async function regenerarEscena(id, index, { visual = true, voz = true, montar = false } = {}) {
   const p = await cargarProyecto(id);
   if (activos.has(id)) throw new Error('Hay una operación en curso sobre este proyecto.');
+  if (voz && p.voice?.recording) throw new Error('Este proyecto usa una narración grabada. Reemplázala en Audio para cambiar la voz.');
   const i = Number(index);
   if (!Number.isInteger(i) || i < 0 || i >= p.scenes.length) {
     throw new Error(`La escena ${index} no existe: el proyecto tiene ${p.scenes.length}.`);
@@ -782,6 +807,7 @@ export async function exportar(id) {
   return enSegundoPlano(p, 'exportar', async (progreso) => {
     await runPipeline(p, {
       steps: ['assets', 'narration', 'subtitles', 'render', 'metadata'],
+      reuseNarration: true,
       onProgress: progreso,
     });
     const ed = bloqueEditor(p);
@@ -806,7 +832,7 @@ export async function ondaDe(id, pista, muestras) {
   const p = await cargarProyecto(id);
   let file = null;
   if (pista === 'narracion') {
-    const track = path.join(workDir(p.id), 'narration.wav');
+    const track = p.voice?.recording?.path ? abs(p.voice.recording.path) : path.join(workDir(p.id), 'narration.wav');
     file = fs.existsSync(track) ? track : null;
   } else if (pista === 'musica') {
     file = p.music?.path && fs.existsSync(abs(p.music.path)) ? abs(p.music.path) : null;

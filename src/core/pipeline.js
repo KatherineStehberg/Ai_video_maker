@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { STATUS, saveProject, validateProject, logToProject } from './project.js';
+import { STATUS, saveProject, validateProject, logToProject, activeScenes } from './project.js';
+import { stripLangTags } from './lang.js';
 import { loadBrand } from './brands.js';
 import { getTemplate } from '../templates/index.js';
 import { generateScript, suggestVisualPrompts } from './script-generator.js';
@@ -38,6 +39,13 @@ export const STEPS = ['script', 'scenes', 'assets', 'narration', 'subtitles', 'r
  */
 export const pasoDeRender = paso => (paso === 'done' ? 'render' : (paso || 'render'));
 
+function hasSavedNarration(project) {
+  if (project.voice?.enabled === false) return false;
+  const scenes = activeScenes(project).filter(s => s.text?.trim() || s.narrationPath);
+  return scenes.length > 0 && scenes.every(s => s.narrationPath && fs.existsSync(abs(s.narrationPath)) &&
+    (s.narrationText == null || stripLangTags(s.text) === s.narrationText));
+}
+
 export async function runPipeline(project, {
   steps = STEPS,
   onProgress = () => {},
@@ -45,6 +53,7 @@ export async function runPipeline(project, {
   stopOnMissingAssets = false,
   force = {},
   assetsSceneIds = null,
+  reuseNarration = false,
 } = {}) {
   const brand = loadBrand(project.brand);
   const template = getTemplate(project.template);
@@ -117,7 +126,12 @@ export async function runPipeline(project, {
     }
 
     // ---------- 4. NARRACION ----------
-    if (want.has('narration')) {
+    if (want.has('narration') && project.voice?.recording) {
+      report.steps.narration = { provider: project.voice.enabled === false ? 'none' : 'recording' };
+    } else if (want.has('narration') && reuseNarration && !force.narration && hasSavedNarration(project)) {
+      emit('narration', 52, 'Conservando la narración guardada');
+      report.steps.narration = { provider: 'saved', track: await buildNarrationTrack(project) };
+    } else if (want.has('narration')) {
       emit('narration', 38, 'Generando narracion');
       const res = await narrateProject(project, {
         force: force.narration,

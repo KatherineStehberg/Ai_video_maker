@@ -193,6 +193,20 @@ const acc = {
     s = cambiar(s, 'voice', { ...proyectoVisible(s).voice, name: nombre, provider, en: '', es: '', enabled: true });
     pintar();
   },
+  async importarNarracion(file) {
+    if (s.trabajando || s.guardando) return;
+    if (haycambios(s) && !await guardar()) return;
+    pausar();
+    s = { ...s, trabajando: true };
+    pintar();
+    try {
+      const r = await api.importarNarracion(s.id, file, s.derivado.revision);
+      s = { ...confirmarGuardado(s, r), trabajando: false, fuentePreview: 'aproximada' };
+      await cargarOndas();
+      mensaje('Tu narración está lista para previsualizar y exportar.');
+    } catch (e) { fallo(e); }
+    pintar();
+  },
   async probarVoz() {
     try {
       const p = proyectoVisible(s);
@@ -356,11 +370,12 @@ async function guardar() {
   pintarEstado();
   try {
     const cambioMusica = Boolean(s.parche?.music);
+    const cambioGrabacion = s.parche?.voice?.recording === null;
     const r = await api.guardar(s.id, cuerpoGuardado(s));
     s = confirmarGuardado(s, r);
     // La forma de onda de la musica se lee del archivo: si la pista cambio,
     // hay que pedirla de nuevo. La de la voz no cambia al guardar.
-    if (cambioMusica) await cargarOndas({ soloMusica: true });
+    if (cambioGrabacion || cambioMusica) await cargarOndas({ soloMusica: !cambioGrabacion });
     pintar();
     return true;
   } catch (e) {
@@ -448,7 +463,10 @@ function reproducir() {
   // solo movia un reloj: ni la voz ni el MP4 se reproducian nunca, y por eso
   // la vista previa era muda.
   const modo = s.fuentePreview === 'mp4' && s.derivado?.salida?.url ? 'mp4' : 'aproximada';
-  audio.empezar({ modo, escenas: escenasVisibles(s), t: s.tiempo });
+  const recording = proyectoVisible(s)?.voice?.recording;
+  const pistaGrabada = recording ? [{ index: 0, start: 0, end: recording.duration, narracion: { url: recording.url } }] : null;
+  const escenasDeAudio = () => pistaGrabada || escenasVisibles(s);
+  audio.empezar({ modo, escenas: escenasDeAudio(), t: s.tiempo });
 
   let anterior = performance.now();
   let escenaPintada = s.escenaSel;
@@ -461,7 +479,7 @@ function reproducir() {
     // En la vista aproximada, mientras la voz suena, manda la voz.
     const tv = modo === 'mp4' ? audio.tiempoVideo() : null;
     const provisional = tv ?? (s.tiempo + dt);
-    const ta = modo === 'mp4' ? null : audio.sincronizar({ escenas: escenasVisibles(s), t: provisional });
+    const ta = modo === 'mp4' ? null : audio.sincronizar({ escenas: escenasDeAudio(), t: provisional });
     const t = ta ?? provisional;
     if (t >= total) { pausar(); s = { ...s, tiempo: total }; pintar(); return; }
     s = { ...s, tiempo: t };

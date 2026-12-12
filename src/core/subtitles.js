@@ -214,7 +214,8 @@ export async function transcribeWithWhisper(project) {
   if (!fs.existsSync(bin)) throw new Error(`WHISPER_BIN no existe: ${bin}`);
   if (!fs.existsSync(abs(model))) throw new Error(`WHISPER_MODEL no existe: ${model}`);
 
-  const narration = path.join(workDir(project.id), 'narration.wav');
+  const narration = project.voice?.recording?.path
+    ? abs(project.voice.recording.path) : path.join(workDir(project.id), 'narration.wav');
   if (!fs.existsSync(narration)) throw new Error('No hay narration.wav para transcribir');
 
   const base = path.join(workDir(project.id), 'captions_whisper');

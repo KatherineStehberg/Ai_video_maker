@@ -11,13 +11,13 @@ export class ApiError extends Error {
   constructor(mensaje, status) { super(mensaje); this.name = 'ApiError'; this.status = status; }
 }
 
-async function pedir(ruta, { method = 'GET', body = null } = {}) {
+async function pedir(ruta, { method = 'GET', body = null, file = null } = {}) {
   const cabeceras = {};
-  if (method !== 'GET') { cabeceras['content-type'] = 'application/json'; cabeceras['x-editor-request'] = '1'; }
+  if (method !== 'GET') { cabeceras['content-type'] = file ? 'application/octet-stream' : 'application/json'; cabeceras['x-editor-request'] = '1'; }
 
   let res;
   try {
-    res = await fetch(BASE + ruta, { method, headers: cabeceras, ...(body ? { body: JSON.stringify(body) } : {}) });
+    res = await fetch(BASE + ruta, { method, headers: cabeceras, body: file || (body ? JSON.stringify(body) : undefined) });
   } catch (e) {
     // Un fetch que ni sale de la maquina suele ser el servidor caido: decirlo
     // asi ahorra buscar el fallo en el proyecto.
@@ -42,6 +42,8 @@ export const api = {
   trabajo: id => pedir(`/projects/${encodeURIComponent(id)}/job`),
   regenerar: (id, cuerpo) => pedir(`/projects/${encodeURIComponent(id)}/regenerate`, { method: 'POST', body: cuerpo }),
   exportar: id => pedir(`/projects/${encodeURIComponent(id)}/export`, { method: 'POST', body: {} }),
+  importarNarracion: (id, file, revision) => pedir(
+    `/projects/${encodeURIComponent(id)}/narration?${new URLSearchParams({ name: file.name, revision })}`, { method: 'PUT', file }),
   // Biblioteca de recursos. Solo terminos de busqueda e identificadores: la
   // descarga la decide y la hace el backend.
   buscarImagenes: (q, aspecto, pagina = 1, idioma = 'es') =>
