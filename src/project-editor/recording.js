@@ -5,10 +5,11 @@ import { Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { ensureDir, rel, workDir } from '../lib/paths.js';
 import { ffmpegRun, probeDuration } from '../lib/ffmpeg.js';
+import { recordedNarrationDurationError } from '../core/project.js';
 
 const formats = new Map([['.m4a', 'mov'], ['.aac', 'aac'], ['.mp3', 'mp3'], ['.wav', 'wav'], ['.ogg', 'ogg'], ['.flac', 'flac'], ['.webm', 'matroska']]);
 
-export async function guardarGrabacion(id, input, filename) {
+export async function guardarGrabacion(id, input, filename, videoDuration) {
   const name = path.win32.basename(path.posix.basename(filename || '')).slice(-160);
   const format = formats.get(path.extname(name).toLowerCase());
   if (!format) throw new Error('Formato de narración no admitido. Usa M4A, MP3, WAV, AAC, OGG, FLAC o WebM.');
@@ -40,6 +41,8 @@ export async function guardarGrabacion(id, input, filename) {
     }
     const duration = await probeDuration(wave);
     if (!duration || duration > 7200) throw new Error('La narración debe durar más de 0 segundos y como máximo 2 horas.');
+    const durationError = recordedNarrationDurationError(duration, videoDuration);
+    if (durationError) throw new Error(durationError);
     valid = true;
     return { path: rel(wave), name, duration };
   } finally {

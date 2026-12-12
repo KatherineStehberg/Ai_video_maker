@@ -17,9 +17,11 @@ test('Exportar MP4 preserves existing scene recordings and accepts an M4A voice-
   const png = path.join(dir, 'fixture.png');
   const wave = path.join(dir, 'scene-voice.wav');
   const m4a = path.join(dir, 'my-voice.m4a');
+  const tooLong = path.join(dir, 'long-voice.m4a');
   await ffmpegRun(['-f', 'lavfi', '-i', 'color=c=navy:s=320x180', '-frames:v', '1', '-threads', '1', png]);
   await ffmpegRun(['-f', 'lavfi', '-i', 'sine=frequency=440:duration=1', wave]);
   await ffmpegRun(['-f', 'lavfi', '-i', 'sine=frequency=980:duration=2.5', '-c:a', 'aac', m4a]);
+  await ffmpegRun(['-f', 'lavfi', '-i', 'sine=frequency=980:duration=3.5', '-c:a', 'aac', tooLong]);
   for (const scene of p.scenes) {
     scene.assetPath = rel(png);
     scene.narrationPath = rel(wave);
@@ -75,6 +77,16 @@ test('Exportar MP4 preserves existing scene recordings and accepts an M4A voice-
   const failure = await put(uploaded.body.derivado.revision, 'not an audio file');
   assert.equal(failure.status, 400);
   assert.equal((await request()).body.proyecto.voice.recording.url, uploaded.body.proyecto.voice.recording.url);
+  const recordings = path.join(dir, 'recordings');
+  const before = await fs.readdir(recordings);
+  const oversized = await put(uploaded.body.derivado.revision, await fs.readFile(tooLong));
+  assert.equal(oversized.status, 400, JSON.stringify(oversized.body));
+  assert.match(oversized.body.error, /narración grabada es más larga que el video/);
+  const after = await request();
+  assert.equal(after.body.derivado.revision, uploaded.body.derivado.revision);
+  assert.equal(after.body.proyecto.voice.recording.url, uploaded.body.proyecto.voice.recording.url);
+  assert.deepEqual(await fs.readdir(recordings), before);
+
 
   const final = await exportMp4();
   assert.deepEqual(final.scenes.map(s => s.duration), [1.5, 1.5]);

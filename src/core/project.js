@@ -214,7 +214,8 @@ export function validateProject(p) {
   const recording = p.voice?.enabled !== false && p.voice?.recording;
   if (recording) {
     if (!recording.path || !fs.existsSync(path.resolve(PATHS.root, recording.path))) errors.push('No se encuentra la narración grabada. Vuelve a importarla.');
-    if (recording.duration > totalDuration(p) + 0.05) errors.push('La narración grabada es más larga que el video. Ajusta la duración de las escenas o importa una toma más corta.');
+    const durationError = recordedNarrationDurationError(recording.duration, totalDuration(p));
+    if (durationError) errors.push(durationError);
   }
   const total = (p.scenes || []).reduce((a, s) => a + (Number(s.duration) || 0), 0);
   if (total > 600) warnings.push(`Duracion total ${Math.round(total)}s: el render en CPU sera lento`);
@@ -236,6 +237,13 @@ export function activeScenes(p) {
 
 export function totalDuration(p) {
   return activeScenes(p).reduce((a, s) => a + (Number(s.duration) || 0), 0);
+}
+
+export function recordedNarrationDurationError(recordingDuration, videoDuration) {
+  if (recordingDuration > videoDuration + 0.05) {
+    return 'La narración grabada es más larga que el video. Ajusta la duración de las escenas o importa una toma más corta.';
+  }
+  return null;
 }
 
 export function projectFile(id) {

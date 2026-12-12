@@ -705,7 +705,7 @@ export async function importarNarracion(id, input, { name, revision }) {
   if (Number(revision) !== p.editor.revision) throw new Error('El proyecto cambió en otra pestaña. Recarga antes de importar.');
   activos.set(id, true);
   try {
-    const grabacion = await guardarGrabacion(id, input, name);
+    const grabacion = await guardarGrabacion(id, input, name, totalDuration(p));
     p.voice = { ...p.voice, enabled: true, recording: grabacion };
     p.editor.revision++;
     p.editor.savedAt = new Date().toISOString();
