@@ -65,6 +65,9 @@ const POS_ROTULO = { top: 0.08, 'upper-third': 0.16, center: 0.44, 'lower-third'
 const FACTOR_ROTULO = { small: 1.1, medium: 1.45, large: 1.85, xlarge: 2.4 };
 
 export function crearPreview({ marco, img, video, vacioEl, rotulo, subtitulo, zonaArriba, zonaAbajo }) {
+  const textoSubtitulo = subtitulo.ownerDocument.createElement('span');
+  subtitulo.append(textoSubtitulo);
+
   // El tamano del marco solo cambia si cambia la ventana o el formato. Medirlo
   // en cada tic de la reproduccion (diez veces por segundo) obligaba al
   // navegador a recalcular el layout de toda la pagina justo despues de cada
@@ -146,7 +149,7 @@ export function crearPreview({ marco, img, video, vacioEl, rotulo, subtitulo, zo
       subtitulo.hidden = !subsOn;
       if (subsOn && m) {
         const texto = subtituloEn(e, s.tiempo, m.maxCharsPerLine, m.maxLines);
-        subtitulo.textContent = texto;
+        textoSubtitulo.textContent = texto;
         subtitulo.hidden = !texto;
         // Todo en porcentaje del alto del marco: asi la vista previa mantiene
         // la proporcion aunque el marco mida lo que mida en pantalla.
@@ -158,11 +161,9 @@ export function crearPreview({ marco, img, video, vacioEl, rotulo, subtitulo, zo
         subtitulo.style.textAlign = est.alignment || 'center';
         if (est.background === 'box') {
           subtitulo.style.textShadow = 'none';
-          subtitulo.style.background = 'transparent';
           // La caja envuelve al texto, no a la franja entera.
           subtitulo.style.setProperty('--caja', hexA(est.backgroundColor || '#000000', est.backgroundOpacity ?? 0.6));
         } else {
-          subtitulo.style.background = 'transparent';
           subtitulo.style.textShadow = est.background === 'none'
             ? 'none'
             : `0 0 3px ${est.outlineColor || '#000'}, 0 0 3px ${est.outlineColor || '#000'}, 0 1px 2px ${est.outlineColor || '#000'}`;
