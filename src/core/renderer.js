@@ -570,7 +570,8 @@ export async function renderProject(project, brand, {
   // voz disponible) el MP4 salia MUDO aunque todas las escenas tuvieran voz; y
   // si quedaba uno viejo, se mezclaba una voz que ya no correspondia. La pista
   // esta cacheada por escena y por bloque: si nada cambio, no se rehace nada.
-  const pistaVoz = project.voice?.enabled !== false ? await buildNarrationTrack(project) : null;
+  const pistaVoz = project.voice?.enabled !== false
+    ? (project.voice?.recording?.path || await buildNarrationTrack(project)) : null;
   const audio = await buildAudioTrack(project, wd, videoSeconds, { narracion: pistaVoz ? abs(pistaVoz) : null });
 
   // --- 4. Pasada final: subtitulos + logo + CTA + audio ---

@@ -162,6 +162,26 @@ test('el subtítulo de la vista previa avanza con el tiempo, como en el render',
   assert.equal(subtituloEn({ start: 0, duration: 3, text: '' }, 1, 20, 2), '');
 });
 
+test('la vista previa usa el texto, los saltos y los tiempos del subtítulo del render', () => {
+  const project = proyectoDemo();
+  const scene = project.scenes[1];
+  scene.caption = 'Review the issue status. Then check the assignee, sprint, and acceptance criteria.';
+  const derived = derivar(project);
+  const previewScene = derived.escenas[1];
+  const expected = buildCues({ ...project, scenes: [scene] }, derived.dimensiones);
+  assert.ok(previewScene.start > 0);
+  assert.ok(expected.some(cue => cue.text.includes('\n')));
+  for (const cue of expected) {
+    const midpoint = previewScene.start + (cue.start + cue.end) / 2;
+    assert.equal(subtituloEn(previewScene, midpoint, 8, 1), cue.text);
+  }
+
+  const edited = escenasVisibles({ derivado: derived, parche: {
+    scenes: { [scene.id]: { caption: 'Read the board.' } },
+  } })[1];
+  assert.equal(subtituloEn(edited, edited.start + 0.1, 30, 2), 'Read the board.');
+});
+
 test('el zoom inicial hace que un proyecto largo quepa de una vez', () => {
   // 28 minutos a 40 px/s serían 67 000 px: hay que reducir mucho.
   const z = zoomQueEncaja(1678, 1200);

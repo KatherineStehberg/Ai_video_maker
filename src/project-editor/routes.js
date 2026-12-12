@@ -27,7 +27,7 @@
  * descarga del navegador: solo terminos de busqueda e identificadores.
  */
 
-import { capacidades, listar, vistaEditor, guardar, regenerarEscena, exportar, estadoTrabajo, ondaDe } from './service.js';
+import { capacidades, listar, vistaEditor, guardar, regenerarEscena, exportar, estadoTrabajo, ondaDe, importarNarracion } from './service.js';
 import { buscarImagenes, importarImagen, listarMusica, listarSfx } from './media-library.js';
 import { buscarVideos, importarVideo } from './video-library.js';
 import { previewVoice } from '../core/tts.js';
@@ -128,6 +128,10 @@ export async function projectEditorRoute(req, res, url) {
           return true;
         }
         if (req.method === 'PATCH' && !seg[2]) { send(res, 200, await guardar(id, await leerJson(req))); return true; }
+        if (req.method === 'PUT' && seg[2] === 'narration' && seg.length === 3) {
+          send(res, 200, await importarNarracion(id, req, { name: url.searchParams.get('name'), revision: url.searchParams.get('revision') }));
+          return true;
+        }
         if (req.method === 'POST' && seg[2] === 'regenerate') {
           const b = await leerJson(req);
           send(res, 202, await regenerarEscena(id, b.index, {

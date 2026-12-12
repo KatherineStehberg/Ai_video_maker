@@ -119,6 +119,7 @@ export function startOperation(id,action,sceneId){
   if(p.studio.approvedScriptHash!==scriptHash(p))throw new Error('Aprueba el guion actualizado antes de generar');
   const selected=sceneId?p.scenes.find(s=>s.id===sceneId):null;
   if(action==='scene'&&!selected)throw new Error('Escena no encontrada');
+  if(action==='scene' && p.voice?.recording)throw new Error('Este proyecto usa una narración grabada. Reemplázala en el editor visual.');
   if(!['render','scene'].includes(action))throw new Error('Operación desconocida');
   p.studio.job={id:randomUUID(),status:'running',action,sceneId,progress:0,startedAt:new Date().toISOString()};active.add(id);saveProject(p);
   const progress=e=>{p.studio.job.progress=e.pct || 0;p.studio.job.message=e.message || e.step;saveProject(p);};
@@ -134,7 +135,7 @@ export function startOperation(id,action,sceneId){
       p.studio.revision++;p.status='draft';
     }else{
       // Skip script/scene/asset provider stages: preserve approved edits and never auto-fetch resources.
-      const r=await runPipeline(p,{steps:['narration','subtitles','render','metadata'],onProgress:progress});
+      const r=await runPipeline(p,{steps:['narration','subtitles','render','metadata'],reuseNarration:true,onProgress:progress});
       p.studio.warnings=r.warnings;p.studio.resultRevision=p.studio.revision;
       p.studio.export=buildExportPackage(p);
     }

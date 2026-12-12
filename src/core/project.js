@@ -111,6 +111,7 @@ export function makeProject(partial = {}) {
         useSpeakerBoost: partial.voice?.settings?.useSpeakerBoost ?? CONFIG.tts.elevenLabsVoiceSettings.useSpeakerBoost,
       },
       enabled: partial.voice?.enabled ?? true,
+      recording: partial.voice?.recording ?? null,
       // Voz por idioma para guiones con marcas [en]/[es]. Vacio => se elige
       // la voz por defecto del idioma entre las instaladas.
       // `volume` es el volumen de SINTESIS (SAPI) y solo cambia al
@@ -210,6 +211,12 @@ export function validateProject(p) {
       errors.push(`Musica no encontrada -> ${p.music.path}`);
     }
   }
+  const recording = p.voice?.enabled !== false && p.voice?.recording;
+  if (recording) {
+    if (!recording.path || !fs.existsSync(path.resolve(PATHS.root, recording.path))) errors.push('No se encuentra la narración grabada. Vuelve a importarla.');
+    const durationError = recordedNarrationDurationError(recording.duration, totalDuration(p));
+    if (durationError) errors.push(durationError);
+  }
   const total = (p.scenes || []).reduce((a, s) => a + (Number(s.duration) || 0), 0);
   if (total > 600) warnings.push(`Duracion total ${Math.round(total)}s: el render en CPU sera lento`);
 
@@ -230,6 +237,13 @@ export function activeScenes(p) {
 
 export function totalDuration(p) {
   return activeScenes(p).reduce((a, s) => a + (Number(s.duration) || 0), 0);
+}
+
+export function recordedNarrationDurationError(recordingDuration, videoDuration) {
+  if (recordingDuration > videoDuration + 0.05) {
+    return 'La narración grabada es más larga que el video. Ajusta la duración de las escenas o importa una toma más corta.';
+  }
+  return null;
 }
 
 export function projectFile(id) {
