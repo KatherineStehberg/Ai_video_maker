@@ -33,7 +33,7 @@ export async function guardarGrabacion(id, input, filename, videoDuration) {
     try {
       await ffmpegRun([
         '-protocol_whitelist', 'file', '-f', format, '-i', source, '-map', '0:a:0',
-        '-t', '7201', '-c:a', 'pcm_s16le', '-ar', '16000', '-ac', '1', wave,
+        '-t', '7201', '-c:a', 'pcm_s16le', '-ar', '48000', '-ac', '1', wave,
       ], { timeoutMs: 120000 });
     } catch (error) {
       if (/^FFmpeg fallo/.test(error.message)) throw new Error('No se pudo leer una pista de audio en la grabación.');

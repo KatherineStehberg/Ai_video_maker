@@ -73,6 +73,9 @@ test('Exportar MP4 preserves existing scene recordings and accepts an M4A voice-
   const uploaded = await put(revision);
   assert.equal(uploaded.status, 200, JSON.stringify(uploaded.body));
   assert.equal(uploaded.body.proyecto.voice.recording.name, 'my-voice.m4a');
+  const uploadedPath = loadProject(p.id).voice.recording.path;
+  const waveHeader = await fs.readFile(abs(uploadedPath));
+  assert.equal(waveHeader.readUInt32LE(24), 48_000);
   assert.equal(uploaded.body.derivado.salida.alDia, false);
   const failure = await put(uploaded.body.derivado.revision, 'not an audio file');
   assert.equal(failure.status, 400);

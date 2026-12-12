@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { workDir, rel, abs } from '../lib/paths.js';
+import { ffmpegRun } from '../lib/ffmpeg.js';
 import { srtTime, wrapText } from '../lib/util.js';
 import { stripLangTags } from './lang.js';
 import { captionMetrics, normalizeCaptionStyle } from './captions-style.js';
@@ -214,29 +215,40 @@ export async function transcribeWithWhisper(project) {
   if (!fs.existsSync(bin)) throw new Error(`WHISPER_BIN no existe: ${bin}`);
   if (!fs.existsSync(abs(model))) throw new Error(`WHISPER_MODEL no existe: ${model}`);
 
-  const narration = project.voice?.recording?.path
-    ? abs(project.voice.recording.path) : path.join(workDir(project.id), 'narration.wav');
+  const recordedPath = project.voice?.recording?.path;
+  const dir = workDir(project.id);
+  let narration = recordedPath ? abs(recordedPath) : path.join(dir, 'narration.wav');
   if (!fs.existsSync(narration)) throw new Error('No hay narration.wav para transcribir');
 
-  const base = path.join(workDir(project.id), 'captions_whisper');
-  const args = [
-    '-m', abs(model),
-    '-f', narration,
-    '-l', project.language || 'es',
-    '-osrt',
-    '-of', base,
-  ];
+  const base = path.join(dir, 'captions_whisper');
+  const tempDir = recordedPath ? fs.mkdtempSync(path.join(dir, 'whisper-input-')) : null;
+  try {
+    if (tempDir) {
+      const transcriptAudio = path.join(tempDir, 'narration.wav');
+      await ffmpegRun(['-i', narration, '-c:a', 'pcm_s16le', '-ar', '16000', '-ac', '1', transcriptAudio]);
+      narration = transcriptAudio;
+    }
+    const args = [
+      '-m', abs(model),
+      '-f', narration,
+      '-l', project.language || 'es',
+      '-osrt',
+      '-of', base,
+    ];
 
-  await new Promise((resolve, reject) => {
-    const child = spawn(bin, args, { windowsHide: true });
-    let stderr = '';
-    child.stderr.on('data', (d) => { stderr += d.toString(); });
-    child.on('error', reject);
-    child.on('close', (code) => (code === 0 ? resolve() : reject(new Error(stderr.slice(-400)))));
-  });
+    await new Promise((resolve, reject) => {
+      const child = spawn(bin, args, { windowsHide: true });
+      let stderr = '';
+      child.stderr.on('data', (d) => { stderr += d.toString(); });
+      child.on('error', reject);
+      child.on('close', (code) => (code === 0 ? resolve() : reject(new Error(stderr.slice(-400)))));
+    });
 
-  const produced = `${base}.srt`;
-  return fs.existsSync(produced) ? rel(produced) : null;
+    const produced = `${base}.srt`;
+    return fs.existsSync(produced) ? rel(produced) : null;
+  } finally {
+    if (tempDir) fs.rmSync(tempDir, { recursive: true, force: true });
+  }
 }
 
 /** Segundos -> "H:MM:SS.cc" (formato de tiempo de ASS). */
