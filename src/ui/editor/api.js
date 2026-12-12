@@ -13,6 +13,7 @@ const ENDPOINTS = {
   generationConfig: '/api/video-generation/config',
   generationJobs: '/api/video-generation/jobs',
   generationDraft: '/api/video-generation/draft',
+  recordingSuggestion: '/api/video-generation/recording-suggestion',
   generationPlan: '/api/video-generation/plan',
 };
 
@@ -75,6 +76,10 @@ export function createApi({ fetchImpl = globalThis.fetch, baseUrl = '' } = {}) {
 
     /** Guion y escenas sin producir nada: instantáneo y sin coste. */
     draftGeneration: (body) => call(ENDPOINTS.generationDraft, {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
+    }),
+
+    suggestRecording: (body) => call(ENDPOINTS.recordingSuggestion, {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
     }),
 

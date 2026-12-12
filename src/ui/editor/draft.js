@@ -39,13 +39,94 @@ function boton(texto, titulo, alPulsar) {
   return b;
 }
 
+const tiposToma = {
+  'screen-recording': 'Grabación de pantalla',
+  slide: 'Diapositiva',
+  presenter: 'Presentador',
+  'b-roll': 'Video de apoyo',
+};
+
+function grabacionIA({ fields, recordingLanguage, onSuggestRecording, onApply }) {
+  const [narracion, titulo, visual, duracion] = fields;
+  const estado = el('p', 'mini');
+  estado.setAttribute('role', 'status');
+  const resultado = el('div', 'grabacion-sugerencia');
+  resultado.hidden = true;
+  const leer = () => ({
+    language: recordingLanguage(),
+    scene: {
+      text: narracion.value.trim(), onScreenTitle: titulo.value, visualPrompt: visual.value,
+      duration: duracion.valueAsNumber,
+    },
+  });
+
+  const proponer = boton('Preparar grabación con IA', 'Sugerir una toma y una narración para esta escena', async () => {
+    const solicitud = leer();
+    const vigente = () => JSON.stringify(solicitud) === JSON.stringify(leer());
+    proponer.disabled = true;
+    estado.textContent = 'Preparando sugerencia…';
+    resultado.hidden = true;
+    try {
+      const respuesta = await onSuggestRecording(solicitud);
+      if (!vigente()) {
+        estado.textContent = 'La escena cambió. Solicita una sugerencia nueva.';
+        return;
+      }
+      estado.textContent = respuesta.warning || 'Sugerencia de Ollama local. Revísala antes de aplicarla.';
+      resultado.replaceChildren();
+      const sugerencia = respuesta.suggestion;
+      if (sugerencia) {
+        const ficha = el('dl', 'ficha');
+        for (const [nombre, valor] of [
+          ['Tipo de toma', tiposToma[sugerencia.shotType]], ['Qué grabar', sugerencia.shot],
+          ['Texto en pantalla', sugerencia.callout], ['Narración sugerida', sugerencia.narration],
+        ]) ficha.append(el('dt', null, nombre), el('dd', null, valor));
+        const excede = sugerencia.wordCount > respuesta.wordBudget;
+        const aplicar = boton('Usar narración y título', 'Aplicar los dos textos a esta escena', () => {
+          if (!vigente()) {
+            estado.textContent = 'La escena cambió. Solicita una sugerencia nueva.';
+            return;
+          }
+          narracion.value = sugerencia.narration;
+          titulo.value = sugerencia.callout;
+          aplicar.disabled = true;
+          estado.textContent = 'Textos aplicados a esta escena.';
+          onApply();
+        });
+        resultado.append(ficha, el('p', 'mini',
+          `${sugerencia.wordCount} palabras · objetivo ${respuesta.wordBudget}.` +
+          (excede ? ' Lee en voz alta y ajusta el texto o la duración.' : '')), aplicar);
+      }
+      const prompt = el('details');
+      prompt.open = !sugerencia;
+      const campoPrompt = campo({ etiqueta: 'Prompt listo para copiar', valor: respuesta.prompt,
+        clase: 'grabacion-prompt', filas: 6, extra: { readOnly: true } });
+      prompt.append(el('summary', null, 'Prompt para Claude'), campoPrompt.label);
+      resultado.append(prompt);
+      resultado.hidden = false;
+    } catch (error) {
+      estado.textContent = error.message;
+    } finally {
+      proponer.disabled = false;
+    }
+  });
+
+  for (const input of fields) input.addEventListener('input', () => {
+    resultado.hidden = true;
+    estado.textContent = '';
+  });
+  const panel = el('div', 'grabacion-panel');
+  panel.append(proponer, estado, resultado);
+  return panel;
+}
+
 /**
  * Dibuja una tarjeta por escena.
  *   onChange     -> cualquier edición de texto
  *   onRegenerate -> «Regenerar escena»
  *   onAccion     -> {tipo: 'duplicar'|'excluir'|'subir'|'bajar', indice}
  */
-export function renderDraft(container, escenas, { onChange, onRegenerate, onAccion } = {}) {
+export function renderDraft(container, escenas, { onChange, onRegenerate, onAccion, recordingLanguage, onSuggestRecording } = {}) {
   container.replaceChildren();
 
   escenas.forEach((e, i) => {
@@ -95,9 +176,14 @@ export function renderDraft(container, escenas, { onChange, onRegenerate, onAcci
     if (i === escenas.length - 1) acciones.querySelector('button[aria-label="Bajar esta escena"]').disabled = true;
     campos.append(acciones);
 
+    const fields = [narracion.input, titulo.input, visual.input, duracion.input];
+    if (onSuggestRecording) campos.append(grabacionIA({
+      fields, recordingLanguage, onSuggestRecording, onApply: () => onChange?.(readDraft(container)),
+    }));
+
     tarjeta.append(campos);
 
-    for (const input of [narracion.input, titulo.input, visual.input, duracion.input]) {
+    for (const input of fields) {
       input.addEventListener('input', () => onChange?.(readDraft(container)));
     }
     container.append(tarjeta);

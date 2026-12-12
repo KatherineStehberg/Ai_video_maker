@@ -7,6 +7,7 @@ import { HTTP_BODY_MAX, SCENE_TEXT_MAX, SCENE_DURATION_LIMITS } from './limits.j
 import { ETAPAS, ESTADOS } from './states.js';
 import { WPM_POR_DEFECTO, PAUSA_ENTRE_ESCENAS } from './segmenter.js';
 import { normalizeOrchestratorInput, specDesdeContrato, CONTRACT_VERSION } from './orchestrator-contract.js';
+import { suggestRecording } from './recording-assistant.js';
 
 /**
  * Endpoints de generación de video con IA.
@@ -35,7 +36,8 @@ async function readJson(req, limit = HTTP_BODY_MAX) {
   for await (const chunk of req) {
     size += chunk.length;
     if (size > limit) {
-      throw new Error(`El cuerpo de la petición supera ${(limit / 1024 / 1024).toFixed(0)} MB, que es el límite técnico. No se ha procesado nada.`);
+      const formattedLimit = limit < 1024 * 1024 ? `${limit / 1024} KB` : `${limit / 1024 / 1024} MB`;
+      throw new Error(`El cuerpo de la petición supera ${formattedLimit}, que es el límite técnico. No se ha procesado nada.`);
     }
     chunks.push(chunk);
   }
@@ -87,6 +89,11 @@ export async function generationRoute(req, res, url) {
     // Borrador de guion y escenas, sin producir nada todavía.
     if (req.method === 'POST' && parts[2] === 'draft' && parts.length === 3) {
       reply(res, 200, await draftJob(await readJson(req)));
+      return true;
+    }
+
+    if (req.method === 'POST' && parts[2] === 'recording-suggestion' && parts.length === 3) {
+      reply(res, 200, await suggestRecording(await readJson(req, 16 * 1024)));
       return true;
     }
 

@@ -299,6 +299,10 @@ progress::-moz-progress-bar { background: var(--accion); }
 .escena-campos textarea, .escena-campos input { margin-top: 2px; padding: .35rem .5rem; font-size: var(--txt-sm); }
 .escena-fila { display: grid; grid-template-columns: 1fr 1fr 86px; gap: var(--e2); align-items: end; }
 .escena-botones { display: flex; gap: .25rem; flex-wrap: wrap; align-items: center; }
+.grabacion-panel { border-top: 1px solid var(--borde); padding-top: var(--e2); }
+.grabacion-panel .mini:empty { display: none; }
+.grabacion-sugerencia { overflow-wrap: anywhere; }
+.grabacion-sugerencia details { margin-top: var(--e2); }
 .escena-rol { font-size: var(--txt-xs); color: var(--tinta-suave); text-transform: uppercase; letter-spacing: .05em; }
 .escena-fuente { font-size: var(--txt-xs); color: var(--turquesa); overflow-wrap: anywhere; }
 
