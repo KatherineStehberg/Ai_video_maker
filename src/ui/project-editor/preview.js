@@ -5,8 +5,8 @@
  * escena, el rotulo y el subtitulo, dentro de un marco con la proporcion del
  * formato.
  *
- * ES UNA APROXIMACION Y SE DICE. No usa libass ni la misma tipografia, asi que
- * el salto de linea exacto puede variar un caracter. Lo que SI es exacto,
+ * Usa los mismos bloques de subtitulos que el render para escenas guardadas.
+ * La tipografia y el ajuste visual siguen siendo aproximados. Lo que SI es exacto,
  * porque sale de la misma metrica del backend:
  *   - el tamano de letra relativo al alto del encuadre;
  *   - el margen inferior y las zonas seguras;
@@ -34,15 +34,17 @@ export function partirEnLineas(texto, maxChars, maxLineas = 2) {
 }
 
 /**
- * El trozo de subtitulo que toca en este instante.
- *
- * Reparte el texto de la escena entre su duracion igual que hace el backend
- * (proporcional al numero de caracteres), asi que el subtitulo cambia a la vez
- * que cambiaria en el video.
+ * Muestra los bloques del render cuando estan disponibles. Para una escena
+ * con cambios sin guardar, estima los bloques con el texto visible.
  */
 export function subtituloEn(escena, segundo, maxChars, maxLineas) {
-  if (!escena || !escena.text) return '';
-  const lineas = partirEnLineas(escena.text, maxChars, 999);
+  if (!escena) return '';
+  const dentro = Math.max(0, Math.min(escena.duration, segundo - escena.start));
+  if (escena.captionCues) {
+    if (dentro === escena.duration) return escena.captionCues.at(-1)?.text || '';
+    return escena.captionCues.find(cue => dentro >= cue.start && dentro < cue.end)?.text || '';
+  }
+  const lineas = partirEnLineas(escena.caption?.trim() || escena.text, maxChars, 999);
   if (!lineas.length) return '';
 
   const grupos = [];
@@ -50,7 +52,6 @@ export function subtituloEn(escena, segundo, maxChars, maxLineas) {
 
   const pesos = grupos.map(g => Math.max(1, g.join(' ').length));
   const total = pesos.reduce((a, b) => a + b, 0);
-  const dentro = Math.max(0, Math.min(escena.duration, segundo - escena.start));
 
   let acumulado = 0;
   for (let i = 0; i < grupos.length; i++) {

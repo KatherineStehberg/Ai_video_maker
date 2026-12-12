@@ -211,6 +211,7 @@ export function derivar(p) {
       narracion: vozArchivo ? { url: `/file?path=${encodeURIComponent(vozArchivo)}`, path: vozArchivo } : null,
       tieneSubtitulos: cues.length > 0,
       cues: cues.length,
+      captionCues: subsActivos ? cues : null,
       tieneTextoDestacado: Boolean(s.showOnScreenText && String(s.onScreenTitle || '').trim()),
       faltaRecurso: recurso.estado === 'falta' || recurso.estado === 'error',
       // Texto destacado, completo, para el panel Texto.

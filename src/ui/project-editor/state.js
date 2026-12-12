@@ -140,6 +140,9 @@ export function escenasVisibles(s) {
     const c = cambios[e.id];
     if (!c) return e;
     const fusion = { ...e, ...c };
+    if (c.text !== undefined || c.caption !== undefined || c.duration !== undefined) {
+      delete fusion.captionCues;
+    }
     // Un recurso elegido y aun sin guardar tiene que verse YA en la tarjeta,
     // en la vista previa y en la linea de tiempo, no solo tras guardar.
     if (c.assetPath !== undefined) fusion.recurso = recursoPendiente(c.assetPath, s.creditos?.[c.assetPath]);
