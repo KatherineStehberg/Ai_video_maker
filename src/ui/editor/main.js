@@ -230,7 +230,13 @@ function pintarGuion() {
   $('draft-voice-warning').textContent = borrador.voz?.aviso || '';
 
   renderDraft($('draft-scenes'), borrador.escenas, {
-    onChange: escenas => { borrador.escenas = escenas; $('escenas-resumen').textContent = `${escenasIncluidas(escenas).length} escenas · ${duracionTotal(escenas)} s`; },
+    onChange: escenas => {
+      borrador.escenas = escenas;
+      $('guion-texto').value = escenas.map(escena => escena.text).join('\n');
+      $('escenas-resumen').textContent = `${escenasIncluidas(escenas).length} escenas · ${duracionTotal(escenas)} s`;
+    },
+    recordingLanguage: () => $('recording-language').value,
+    onSuggestRecording: body => api.suggestRecording({ ...body, wpm: borrador.spec?.wpm }),
     onRegenerate: regenerarEscena,
     onAccion: accion => {
       // Duplicar, excluir o reordenar cambia el montaje: hay que revisarlo.
